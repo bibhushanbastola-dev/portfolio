@@ -216,7 +216,7 @@
   }
 
   function start() {
-    if (running) return;
+    if (running || reduceQuery.matches) return;
     running = true;
     previous = 0;
     rafId = window.requestAnimationFrame(frame);
