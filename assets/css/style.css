@@ -626,6 +626,11 @@ main,
 .dot-sep {
   color: var(--muted-2);
 }
+.eyebrow-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
 .eyebrow-loc {
   display: inline-flex;
   align-items: center;
@@ -2309,6 +2314,22 @@ main,
   }
   .footer-meta {
     gap: 10px;
+  }
+}
+
+@media (max-width: 440px) {
+  /* Stack the eyebrow so the location never starts a line with a stray rule. */
+  .eyebrow {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 7px;
+  }
+  .eyebrow-loc {
+    margin-left: 14px;
+    gap: 0;
+  }
+  .eyebrow .dot-sep {
+    display: none;
   }
 }
 
