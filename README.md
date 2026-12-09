@@ -10,7 +10,8 @@ https://bibhushanbastola-dev.github.io/portfolio/
 
 ## What's inside
 
-- **Liquid-glass design system** — layered translucent surfaces, gradient borders, specular sheen, and an obsidian + violet palette.
+- **Liquid-glass design system** — layered translucent surfaces, gradient borders, specular sheen, and an obsidian + crimson palette.
+- **Liquid light** — a lightweight WebGL shader paints scrolling crimson caustics behind the page; the CSS aurora is the fallback when WebGL is unavailable or motion is reduced.
 - **Scroll choreography** — intersection-based reveals, a reading progress bar, active-section navigation, ambient parallax, and card tilt.
 - **Motion with respect** — every animation is disabled or simplified under `prefers-reduced-motion`.
 - **Progressive enhancement** — content is fully visible and navigable without JavaScript. If the script fails, a safety net reveals the page.
