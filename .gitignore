@@ -2,11 +2,3 @@
 Thumbs.db
 *.log
 .tmp-og/
-
-# backend runtime data and Python caches (never commit these)
-backend/data/
-__pycache__/
-*.pyc
-
-# Vercel CLI
-.vercel/

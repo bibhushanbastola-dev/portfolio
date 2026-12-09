@@ -31,17 +31,7 @@ https://bibhushanbastola-dev.github.io/portfolio/
 │   ├── apple-touch-icon.png
 │   ├── og.png
 │   └── manifest.webmanifest
-├── backend/
-│   ├── server.py          admin panel, cards, contact inbox
-│   ├── config.py · store.py · security.py · mailer.py
-│   ├── templates/admin.html
-│   ├── static/admin.css · admin.js
-│   ├── tests/test_api.py · test_wsgi.py
-│   └── README.md
-├── app.py                 Vercel (WSGI) entry point
-├── vercel.json            Vercel function config
 ├── .github/workflows/deploy.yml
-├── render.yaml
 ├── robots.txt
 ├── sitemap.xml
 └── README.md
@@ -67,47 +57,21 @@ GitHub Pages is already enabled for this repository with **Source: GitHub Action
 
 If you ever disable Pages and need to re-enable it, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 
-## Backend: admin panel & digital visiting cards
-
-GitHub Pages cannot run a server, so `backend/` is a separate Python app. It adds:
-
-- a **password-protected admin panel** (`/admin`) that only you can open;
-- **digital visiting cards** — send a visitor a private link by email; they see a polished card with email, phone, WhatsApp and website buttons plus a **Save contact** (`.vcf`) download;
-- **link control** — every send gets its own link that you can revoke or delete;
-- a **contact inbox** — messages from the site's form are stored in the panel (optional email notification);
-- **email delivery** via SMTP, with a safe dry-run mode when SMTP is not configured.
-
-Run it locally:
-
-```bash
-python3 backend/server.py --set-password   # once
-python3 backend/server.py
-```
-
-Then open <http://127.0.0.1:8787/admin>.
-
-### Deploy it
-
-- **Vercel (free, no card):** import the repo, add `PORTFOLIO_ADMIN_PASSWORD`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (a free Upstash Redis database). `app.py` and `vercel.json` are already set up. Cards and messages persist in Redis.
-- **Render (about $7/month):** the included `render.yaml` blueprint runs an always-on service with a 1 GB disk.
-
-Full setup, SMTP (Gmail app password), Vercel step-by-step, and security notes are in **[backend/README.md](backend/README.md)**. Data lives in `backend/data/` locally and in Redis on Vercel; neither is committed.
-
-The static site keeps working on its own; the backend is optional infrastructure you run and control.
-
 ## Adding social links
 
 When you're ready, add a row of links to the hero or footer. There are intentionally no social links right now, and no placeholder profiles.
 
 ## Contact form
 
-The form posts to the backend inbox when JavaScript is available, and falls back to opening the visitor's email app when it isn't. The endpoint is set on the form:
+The form works without a backend: it validates the fields and opens the visitor's email app with the message pre-filled. No data is stored.
+
+To send submissions through a form service instead, add your endpoint to the form:
 
 ```html
-<form id="contact-form" data-endpoint="https://myport-eight-alpha.vercel.app/api/contact" action="mailto:..." ...>
+<form id="contact-form" data-endpoint="https://formspree.io/f/your-id" ...>
 ```
 
-Remove `data-endpoint` to go back to email-only, or change it to a form service (`https://formspree.io/f/your-id`). The script `POST`s JSON and shows success, timeout, and error states; keep the `action="mailto:..."` attribute as the no-JavaScript fallback.
+The script will then `POST` JSON and show success, timeout, and error states. Keep the `action="mailto:..."` attribute as the no-JavaScript fallback.
 
 ## Editing content
 
