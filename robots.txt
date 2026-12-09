@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bibhushanbastola-dev.github.io/portfolio/sitemap.xml
