@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: portfolio-backend
+    runtime: python
+    plan: free
+    buildCommand: python3 -m py_compile backend/server.py
+    startCommand: python3 backend/server.py --host 0.0.0.0 --port $PORT --public-url https://$RENDER_EXTERNAL_HOSTNAME
+    envVars:
+      - key: PORTFOLIO_ADMIN_PASSWORD
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_STARTTLS
+        value: "true"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SMTP_FROM_NAME
+        sync: false
+      - key: PORTFOLIO_ALLOWED_ORIGINS
+        value: "https://bibhushanbastola-dev.github.io"

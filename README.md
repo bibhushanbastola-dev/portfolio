@@ -31,7 +31,15 @@ https://bibhushanbastola-dev.github.io/portfolio/
 │   ├── apple-touch-icon.png
 │   ├── og.png
 │   └── manifest.webmanifest
+├── backend/
+│   ├── server.py          admin panel, cards, contact inbox
+│   ├── config.py · store.py · security.py · mailer.py
+│   ├── templates/admin.html
+│   ├── static/admin.css · admin.js
+│   ├── tests/test_api.py
+│   └── README.md
 ├── .github/workflows/deploy.yml
+├── render.yaml
 ├── robots.txt
 ├── sitemap.xml
 └── README.md
@@ -57,6 +65,29 @@ GitHub Pages is already enabled for this repository with **Source: GitHub Action
 
 If you ever disable Pages and need to re-enable it, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 
+## Backend: admin panel & digital visiting cards
+
+GitHub Pages cannot run a server, so `backend/` is a separate, dependency-free Python app. It adds:
+
+- a **password-protected admin panel** (`/admin`) that only you can open;
+- **digital visiting cards** — send a visitor a private link by email; they see a polished card with email, phone, WhatsApp and website buttons plus a **Save contact** (`.vcf`) download;
+- **link control** — every send gets its own link that you can revoke or delete;
+- a **contact inbox** — messages from the site's form are stored in the panel (optional email notification);
+- **email delivery** via SMTP, with a safe dry-run mode when SMTP is not configured.
+
+Run it locally:
+
+```bash
+python3 backend/server.py --set-password   # once
+python3 backend/server.py
+```
+
+Then open <http://127.0.0.1:8787/admin>.
+
+Full setup, SMTP (Gmail app password), deployment to Render, and security notes are in **[backend/README.md](backend/README.md)**. A `render.yaml` blueprint is included for one-click hosting. Data lives in `backend/data/` and is never committed.
+
+The static site keeps working on its own; the backend is optional infrastructure you run and control.
+
 ## Adding social links
 
 When you're ready, add a row of links to the hero or footer. There are intentionally no social links right now, and no placeholder profiles.
@@ -71,7 +102,7 @@ To send submissions through a form service instead, add your endpoint to the for
 <form id="contact-form" data-endpoint="https://formspree.io/f/your-id" ...>
 ```
 
-The script will then `POST` JSON and show success, timeout, and error states. Keep the `action="mailto:..."` attribute as the no-JavaScript fallback.
+or point it at your own backend (`data-endpoint="https://your-api.example.com/api/contact"`), where messages land in the admin inbox. The script then `POST`s JSON and shows success, timeout, and error states. Keep the `action="mailto:..."` attribute as the no-JavaScript fallback.
 
 ## Editing content
 
