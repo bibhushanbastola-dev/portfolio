@@ -53,10 +53,9 @@ You can also open `index.html` directly, though a local server matches productio
 
 The included GitHub Actions workflow deploys the site to GitHub Pages on every push to `main`.
 
-1. Push this repository to GitHub.
-2. Open **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-4. Push to `main` (or run the workflow manually) and wait for the deployment.
+GitHub Pages is already enabled for this repository with **Source: GitHub Actions**. To deploy, just push to `main` — or run **Actions → Deploy to GitHub Pages → Run workflow** manually.
+
+If you ever disable Pages and need to re-enable it, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 
 ## Adding social links
 
