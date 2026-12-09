@@ -7,3 +7,6 @@ Thumbs.db
 backend/data/
 __pycache__/
 *.pyc
+
+# Vercel CLI
+.vercel/

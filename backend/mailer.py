@@ -23,8 +23,15 @@ _lock = threading.Lock()
 def _write_outbox(data_dir: Path, entry: dict) -> None:
     line = json.dumps(entry, ensure_ascii=False)
     with _lock:
-        with open(Path(data_dir) / "outbox.jsonl", "a", encoding="utf-8") as handle:
-            handle.write(line + "\n")
+        try:
+            folder = Path(data_dir)
+            folder.mkdir(parents=True, exist_ok=True)
+            with open(folder / "outbox.jsonl", "a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+        except OSError:
+            # Serverless filesystems can be read-only; the email result is
+            # still returned to the admin panel, so this log is optional.
+            pass
 
 
 def send_email(cfg, data_dir: Path, to_email: str, subject: str, text: str, html_body: str) -> tuple[str, str]:

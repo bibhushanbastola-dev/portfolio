@@ -36,8 +36,10 @@ https://bibhushanbastola-dev.github.io/portfolio/
 │   ├── config.py · store.py · security.py · mailer.py
 │   ├── templates/admin.html
 │   ├── static/admin.css · admin.js
-│   ├── tests/test_api.py
+│   ├── tests/test_api.py · test_wsgi.py
 │   └── README.md
+├── app.py                 Vercel (WSGI) entry point
+├── vercel.json            Vercel function config
 ├── .github/workflows/deploy.yml
 ├── render.yaml
 ├── robots.txt
@@ -67,7 +69,7 @@ If you ever disable Pages and need to re-enable it, open **Settings → Pages** 
 
 ## Backend: admin panel & digital visiting cards
 
-GitHub Pages cannot run a server, so `backend/` is a separate, dependency-free Python app. It adds:
+GitHub Pages cannot run a server, so `backend/` is a separate Python app. It adds:
 
 - a **password-protected admin panel** (`/admin`) that only you can open;
 - **digital visiting cards** — send a visitor a private link by email; they see a polished card with email, phone, WhatsApp and website buttons plus a **Save contact** (`.vcf`) download;
@@ -84,7 +86,12 @@ python3 backend/server.py
 
 Then open <http://127.0.0.1:8787/admin>.
 
-Full setup, SMTP (Gmail app password), deployment to Render, and security notes are in **[backend/README.md](backend/README.md)**. A `render.yaml` blueprint is included for one-click hosting. Data lives in `backend/data/` and is never committed.
+### Deploy it
+
+- **Vercel (free, no card):** import the repo, add `PORTFOLIO_ADMIN_PASSWORD`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (a free Upstash Redis database). `app.py` and `vercel.json` are already set up. Cards and messages persist in Redis.
+- **Render (about $7/month):** the included `render.yaml` blueprint runs an always-on service with a 1 GB disk.
+
+Full setup, SMTP (Gmail app password), Vercel step-by-step, and security notes are in **[backend/README.md](backend/README.md)**. Data lives in `backend/data/` locally and in Redis on Vercel; neither is committed.
 
 The static site keeps working on its own; the backend is optional infrastructure you run and control.
 

@@ -27,6 +27,7 @@ def _int(name: str, default: int) -> int:
 
 
 SITE_ORIGIN = "https://bibhushanbastola-dev.github.io"
+ON_VERCEL = bool(os.environ.get("VERCEL"))
 
 
 class SmtpConfig:
@@ -65,10 +66,39 @@ class Config:
     ) -> None:
         self.host = host or os.environ.get("PORTFOLIO_HOST", "127.0.0.1")
         self.port = port if port is not None else _int("PORT", 8787)
-        self.data_dir = Path(data_dir or os.environ.get("PORTFOLIO_DATA_DIR", BASE_DIR / "data"))
+
+        env_data_dir = os.environ.get("PORTFOLIO_DATA_DIR", "")
+        if data_dir:
+            self.data_dir = Path(data_dir)
+        elif env_data_dir:
+            self.data_dir = Path(env_data_dir)
+        elif ON_VERCEL:
+            # Vercel's filesystem is read-only apart from /tmp, and /tmp is
+            # per-instance scratch. Durable data lives in Redis instead.
+            self.data_dir = Path("/tmp/portfolio-backend")
+        else:
+            self.data_dir = BASE_DIR / "data"
+
         fallback = f"http://{self.host}:{self.port}"
-        self.public_url = (public_url or os.environ.get("PORTFOLIO_PUBLIC_URL", fallback)).rstrip("/")
+        chosen_url = (public_url or os.environ.get("PORTFOLIO_PUBLIC_URL", "")).strip()
+        if not chosen_url:
+            vercel_host = (
+                os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+                or os.environ.get("VERCEL_URL")
+                or ""
+            ).strip()
+            if vercel_host:
+                chosen_url = "https://" + vercel_host.strip("/")
+        self.public_url = (chosen_url or fallback).rstrip("/")
         self.smtp = SmtpConfig()
+        self.redis_url = (
+            os.environ.get("UPSTASH_REDIS_REST_URL", "")
+            or os.environ.get("KV_REST_API_URL", "")
+        ).strip()
+        self.redis_token = (
+            os.environ.get("UPSTASH_REDIS_REST_TOKEN", "")
+            or os.environ.get("KV_REST_API_TOKEN", "")
+        ).strip()
 
         extra = [
             item.strip().rstrip("/")
@@ -93,6 +123,10 @@ class Config:
     @property
     def secure_cookies(self) -> bool:
         return self.public_url.startswith("https://")
+
+    @property
+    def uses_redis(self) -> bool:
+        return bool(self.redis_url and self.redis_token)
 
     def origin_allowed(self, origin: str) -> bool:
         return origin.rstrip("/") in self.allowed_origins

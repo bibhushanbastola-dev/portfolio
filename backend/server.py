@@ -122,7 +122,7 @@ def vcard_fold(line: str) -> str:
 class App:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
-        self.store = store_module.Store(cfg.data_dir)
+        self.store = store_module.open_store(cfg)
         self.limiter = security.RateLimiter()
         self._requests = 0
         self._bootstrap_password()
@@ -197,6 +197,14 @@ class App:
             self.limiter.prune()
 
 
+def get_app() -> App:
+    """Build the application once per process (or per serverless instance)."""
+    global APP
+    if APP is None:
+        APP = App(Config())
+    return APP
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "PortfolioBackend/1.0"
     sys_version = ""
@@ -205,8 +213,7 @@ class Handler(BaseHTTPRequestHandler):
     # -- plumbing ---------------------------------------------------------
     @property
     def app(self) -> App:
-        assert APP is not None
-        return APP
+        return get_app()
 
     @property
     def client_ip(self) -> str:
@@ -1224,7 +1231,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = Config(host=args.host, port=args.port, data_dir=args.data_dir, public_url=args.public_url)
 
     if args.set_password:
-        prompt_password(store_module.Store(cfg.data_dir))
+        prompt_password(store_module.open_store(cfg))
         return 0
 
     global APP
@@ -1235,7 +1242,7 @@ def main(argv: list[str] | None = None) -> int:
     print("")
     print("  Portfolio backend")
     print(f"  Admin panel   {admin_url}")
-    print(f"  Data folder   {cfg.data_dir}")
+    print(f"  Storage       {'Redis (Upstash)' if cfg.uses_redis else 'JSON file: ' + str(cfg.data_dir)}")
     print(f"  Email         {'SMTP: ' + cfg.smtp.host if cfg.smtp.configured else 'dry-run (no SMTP configured)'}")
     if not app.password_set:
         print("")

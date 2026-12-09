@@ -1,23 +1,27 @@
 # Portfolio backend
 
-A small, dependency-free Python backend for the portfolio:
+A small Python backend for the portfolio:
 
 - **Admin panel** at `/admin` — password protected, only you can open it.
 - **Digital visiting cards** — create a private link, email it to a visitor, they get a polished card page with email / phone / WhatsApp / website buttons and a **Save contact** (`.vcf`) download.
 - **Contact inbox** — messages from the portfolio's contact form are stored and shown in the admin panel, with optional email notification.
-- **No build step, no pip packages, no database server** — just Python 3.9+ and a JSON file.
+- **No build step, no database server** — locally it is pure Python 3.9+ standard library and a JSON file. On Vercel it uses Flask as the WSGI host and Upstash Redis for durable storage (`app.py`).
 
 ```
 backend/
 ├── server.py          HTTP server, routes, card rendering
 ├── config.py          environment configuration
-├── store.py           JSON storage with atomic writes
+├── store.py           JSON file store + Redis store
 ├── security.py        password hashing, sessions, rate limits, validation
 ├── mailer.py          SMTP delivery (with dry-run fallback)
 ├── templates/admin.html
 ├── static/admin.css · admin.js · admin-icon.svg
 ├── tests/test_api.py  40 end-to-end checks
+├── tests/test_wsgi.py 29 Vercel-path checks
 └── data/              db.json + outbox.jsonl (git-ignored, private)
+
+app.py                 WSGI entry point for Vercel
+vercel.json            function config (bundles backend/)
 ```
 
 ## 1. Run it locally
@@ -31,6 +35,7 @@ python3 backend/server.py
 Open **http://127.0.0.1:8787/admin** and sign in.
 
 Your data lives in `backend/data/db.json`. Back it up by copying that folder.
+On Vercel it lives in Redis instead (see section 5).
 The admin password is stored only as a salted PBKDF2-SHA256 hash.
 
 Useful flags:
@@ -44,7 +49,7 @@ python3 backend/server.py --host 0.0.0.0 --public-url https://cards.example.com
 
 1. **Card details** — name, role, tagline, email, phone, availability, skills, links, accent colour, expiry.
 2. **Send card** — enter the visitor's email and an optional note.
-3. Without SMTP configured, sending runs in **dry-run** mode: nothing is emailed, the message is saved to `backend/data/outbox.jsonl`, and the private link appears in the panel so you can send it yourself.
+3. Without SMTP configured, sending runs in **dry-run** mode: nothing is emailed, the message is saved to the data folder (`backend/data/outbox.jsonl` locally), and the private link appears in the panel so you can send it yourself.
 4. With SMTP configured, the visitor receives a styled email with a button to their card.
 
 Each send creates a **new private link**, so one recipient's link can be revoked without affecting anyone else. Links can be revoked or deleted in **Links**.
@@ -96,26 +101,58 @@ export PORTFOLIO_ALLOWED_ORIGINS="https://your-domain.com"
 
 ## 5. Deploy
 
-GitHub Pages cannot run this server. Use any Python host; the repository includes a **Render** blueprint (`render.yaml`).
+GitHub Pages can only serve the static site. The backend needs somewhere that runs Python — either **Vercel** (serverless, free) or a **small always-on server** (Render paid, Fly, a VPS).
 
-Render (free tier):
+### Vercel (free, no card) — recommended
 
-1. Create a free account at <https://render.com> and connect GitHub.
-2. **New → Blueprint**, pick this repository. Render reads `render.yaml`.
-3. Set the secret environment variables when prompted: `PORTFOLIO_ADMIN_PASSWORD`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
-4. Deploy, then open `https://<service>.onrender.com/admin`.
+Vercel's filesystem is read-only and instances are short-lived, so the backend uses **Upstash Redis** (free, no card) instead of `db.json`. That switch is automatic: when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, the app stores everything in Redis. `app.py` is the serverless entry point.
 
-**Free-tier disk is ephemeral:** `backend/data/` resets when the service restarts or redeploys, which deletes cards and messages. For durable storage, attach a Render disk mounted at `/var/data` and set:
+1. **Create the database.** <https://console.upstash.com> → **Create Database** → pick the region closest to your Vercel region (Vercel's default is `iad1`, so `us-east-1`). On the database page, open **REST API** and copy the URL and token.
+2. **Import the repo.** <https://vercel.com/new> → import `bibhushanbastola-dev/portfolio`. Framework preset should detect **Flask** (from `requirements.txt`); leave the root directory as the repository root.
+3. **Add environment variables** (Production and Preview):
+
+   | Name | Value |
+   |---|---|
+   | `PORTFOLIO_ADMIN_PASSWORD` | a password of 10+ characters |
+   | `UPSTASH_REDIS_REST_URL` | from step 1 |
+   | `UPSTASH_REDIS_REST_TOKEN` | from step 1 |
+   | `SMTP_*` | optional, see section 3 |
+
+   Leave `PORTFOLIO_PUBLIC_URL` unset — it is detected from Vercel's domain. Set it only if you add a custom domain later.
+4. **Deploy**, then open `https://<project>.vercel.app/admin` and sign in.
+
+Cards, sessions and messages live in Redis, so they survive redeploys and cold starts. The first request after idle takes about a second.
+
+**Lost the password?** Run the reset against the same Redis from your Mac:
 
 ```bash
-PORTFOLIO_DATA_DIR=/var/data
+export UPSTASH_REDIS_REST_URL="..."
+export UPSTASH_REDIS_REST_TOKEN="..."
+python3 backend/server.py --set-password
 ```
 
-Any other host works the same way:
+### Render (paid)
+
+`render.yaml` is a blueprint for an always-on service with a 1 GB disk.
+
+Render's **free** web services cannot attach a disk and block outbound SMTP (ports 25/465/587), so cards would vanish on restart and emails would fail. The blueprint uses the $7/month instance for that reason.
+
+1. Create an account at <https://render.com> and connect GitHub.
+2. **New → Blueprint**, pick this repository.
+3. Set `PORTFOLIO_ADMIN_PASSWORD` and, if you want real email, the `SMTP_*` values.
+4. Deploy, then open `https://<service>.onrender.com/admin`.
+
+### Any other host
+
+Anywhere that runs a long-lived Python 3.9+ process with a writable disk works:
 
 ```bash
 python3 backend/server.py --host 0.0.0.0 --port $PORT --public-url https://your-host
 ```
+
+Fly.io is a cheaper always-on option (about $2/month, covered by its monthly free credit) but needs its CLI. Ask and it can be set up too.
+
+> **Email on hosts that block SMTP:** some platforms (Render free, Railway Hobby) block outbound SMTP. Vercel blocks only port 25, so port 587 works there. If a host blocks it, the send still creates the private card link and shows it in the admin panel, so you can deliver it yourself.
 
 ## 6. Security
 
@@ -131,10 +168,13 @@ python3 backend/server.py --host 0.0.0.0 --port $PORT --public-url https://your-
 ## 7. Tests
 
 ```bash
-python3 backend/tests/test_api.py
+python3 backend/tests/test_api.py     # local server, file store
+python3 backend/tests/test_wsgi.py    # Vercel path, Redis store (needs Flask)
 ```
 
-Starts a real server on a random port with a temporary data folder and checks auth, CSRF, settings, card rendering, `.vcf` download, dry-run email, CORS, the contact inbox, rate limits, revocation and password changes.
+`test_api.py` starts a real server on a random port with a temporary data folder and checks auth, CSRF, settings, card rendering, `.vcf` download, dry-run email, CORS, the contact inbox, rate limits, revocation and password changes.
+
+`test_wsgi.py` drives `app.py` through WSGI against a fake Upstash server, including a simulated cold start, so the serverless path is tested without deploying. It needs Flask installed (`pip install flask`).
 
 ## API summary
 
