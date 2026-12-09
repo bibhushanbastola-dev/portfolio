@@ -101,15 +101,13 @@ When you're ready, add a row of links to the hero or footer. There are intention
 
 ## Contact form
 
-The form works without a backend: it validates the fields and opens the visitor's email app with the message pre-filled. No data is stored.
-
-To send submissions through a form service instead, add your endpoint to the form:
+The form posts to the backend inbox when JavaScript is available, and falls back to opening the visitor's email app when it isn't. The endpoint is set on the form:
 
 ```html
-<form id="contact-form" data-endpoint="https://formspree.io/f/your-id" ...>
+<form id="contact-form" data-endpoint="https://myport-eight-alpha.vercel.app/api/contact" action="mailto:..." ...>
 ```
 
-or point it at your own backend (`data-endpoint="https://your-api.example.com/api/contact"`), where messages land in the admin inbox. The script then `POST`s JSON and shows success, timeout, and error states. Keep the `action="mailto:..."` attribute as the no-JavaScript fallback.
+Remove `data-endpoint` to go back to email-only, or change it to a form service (`https://formspree.io/f/your-id`). The script `POST`s JSON and shows success, timeout, and error states; keep the `action="mailto:..."` attribute as the no-JavaScript fallback.
 
 ## Editing content
 

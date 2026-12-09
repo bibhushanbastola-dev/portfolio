@@ -189,6 +189,7 @@ def main() -> int:
         health = body_json(raw)
         check("health responds through WSGI", status.startswith("200"), (status, raw[:120]))
         check("health reports password bootstrap", health.get("password_set") is True, health)
+        check("health reports redis storage", health.get("storage") == "redis", health)
         from store import RedisStore  # backend/ is on sys.path through app.py
         check("redis-backed store is active",
               isinstance(entry.backend.get_app().store, RedisStore),

@@ -730,6 +730,7 @@ h1{{margin:0 0 6px;font-size:clamp(1.9rem,7vw,2.5rem);line-height:1.05;letter-sp
                 "smtp": self.app.cfg.smtp.describe(),
                 "public_url": self.app.cfg.public_url,
                 "password_set": self.app.password_set,
+                "storage": "redis" if self.app.cfg.uses_redis else "file",
             })
             return
 

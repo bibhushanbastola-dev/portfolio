@@ -85,13 +85,13 @@ Never commit real credentials. They are read from the environment only.
 
 ## 4. Connect the portfolio contact form
 
-The static site works with `mailto:` by default. To route messages into this backend instead, set the form's endpoint to your deployed API:
+The static site's form posts to the deployed backend (currently `https://myport-eight-alpha.vercel.app/api/contact`) and falls back to `mailto:` when JavaScript is disabled. To point it at a different deploy, set the endpoint on the form:
 
 ```html
 <form id="contact-form" data-endpoint="https://your-api.example.com/api/contact" ...>
 ```
 
-The current script already validates fields, posts JSON, shows success/timeout/error states, and falls back to email with JavaScript disabled.
+Remove `data-endpoint` to return to email-only. Messages then appear in the admin panel's **Messages** tab.
 
 The portfolio origin is allowed by default (`https://bibhushanbastola-dev.github.io`). For a custom domain add:
 
